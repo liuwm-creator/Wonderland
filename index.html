@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《綠野仙蹤計劃》生物照顧與觀察紀錄系統</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts (Noto Sans TC & Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            forest: {
+              900: '#1B4332',
+              800: '#2D6A4F',
+              700: '#40916C',
+              600: '#52B788',
+              100: '#D8F3DC',
+              50: '#E8F3EE',
+            },
+            earth: {
+              50: '#FAF8F5',
+              100: '#F3EFEA',
+              200: '#E5DEC9',
+              700: '#6C584C',
+              800: '#4A3F35',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #1F2937;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #E8F3EE;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #52B788;
+      border-radius: 4px;
+    }
+
+    /* 平滑過渡動畫 */
+    .card-transition {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 列印專用樣式 */
+    @media print {
+      body {
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
+        font-size: 11pt;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #report-modal {
+        position: static !important;
+        background: transparent !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      #report-content-wrapper {
+        box-shadow: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+      }
+      .print-break-inside-avoid {
+        break-inside: avoid;
+      }
+      table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+      }
+      th, td {
+        border: 1px solid #9CA3AF !important;
+        padding: 6px 8px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 頂部訊息提示條 (Toast Notification) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print pointer-events-none"></div>
+
+  <!-- 頂部標題與控制橫幅 -->
+  <header class="bg-gradient-to-r from-forest-900 via-forest-800 to-forest-700 text-white shadow-lg no-print">
+    <div class="max-w-6xl mx-auto px-4 py-5 sm:px-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        
+        <!-- 品牌與標題 -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center shrink-0 shadow-inner">
+            <!-- 可愛森林與蜥蜴圖示 SVG -->
+            <svg class="w-9 h-9 text-forest-100" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 46C12 30 26 16 48 16C48 38 34 52 18 52C15 52 12 49 12 46Z" fill="#74C69D" fill-opacity="0.35" stroke="#B7E4C7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M16 48C26 38 36 28 46 18" stroke="#D8F3DC" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="24" cy="24" r="6" fill="#F4A261"/>
+              <path d="M24 14V16M24 32V34M14 24H16M32 24H34M17 17L18.5 18.5M29.5 29.5L31 31M31 17L29.5 18.5M18.5 29.5L17 31" stroke="#F4A261" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-xl sm:text-2xl font-bold tracking-wide">《綠野仙蹤計劃》生物照顧與觀察紀錄系統</h1>
+              <span id="save-status-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-forest-600/40 text-forest-100 border border-forest-100/30">
+                <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                <span id="save-status-text">已自動儲存於本機</span>
+              </span>
+            </div>
+            <p class="text-forest-100 text-xs sm:text-sm mt-1">每日溫濕度核對 • 餵食與清潔分工 • 健康異常追蹤 • 自動每週總結</p>
+          </div>
+        </div>
+
+        <!-- 週期設定與張貼狀態 -->
+        <div class="flex flex-wrap items-center gap-2 bg-forest-900/50 p-2.5 rounded-xl border border-white/15 text-sm">
+          <div class="flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            <span class="text-forest-100 font-medium">紀錄週期：</span>
+            <input type="date" id="week-start-date" class="bg-white/10 text-white border border-white/25 rounded-lg px-2 py-1 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300" />
+            <span class="text-forest-100">至</span>
+            <span id="week-end-display" class="font-semibold text-emerald-200 px-1">--月--日 (六)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 頂部快速操作工具列 -->
+      <div class="mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs text-forest-100">
+          <span class="inline-flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-lg">
+            📍 適用設備：飼養區共用平板 / 教師手機 / 電腦
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openWeeklyReport()" class="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-forest-900 font-bold px-4 py-2 rounded-xl text-sm shadow-md transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            生成每週總結報告
+          </button>
+
+          <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium px-3 py-2 rounded-xl text-xs sm:text-sm border border-white/20 transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            匯出/備份資料 (JSON)
+          </button>
+
+          <label class="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium px-3 py-2 rounded-xl text-xs sm:text-sm border border-white/20 transition cursor-pointer active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+            匯入資料
+            <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importJSON(event)" />
+          </label>
+
+          <button onclick="confirmClearWeek()" class="inline-flex items-center gap-1 bg-rose-600/80 hover:bg-rose-600 text-white font-medium px-3 py-2 rounded-xl text-xs sm:text-sm transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            清空本週資料
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區塊 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:px-6 space-y-6 no-print">
+
+    <!-- 區塊 1：三種爬蟲飼育標準快速參考卡（可摺疊/展開） -->
+    <section class="bg-white rounded-2xl shadow-sm border border-forest-700/20 overflow-hidden">
+      <button onclick="toggleStandardsCard()" class="w-full px-5 py-3.5 bg-forest-50 hover:bg-forest-100/70 flex items-center justify-between text-left transition">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-forest-700 text-white flex items-center justify-center font-bold text-sm shadow-sm">🌡️</span>
+          <div>
+            <h2 class="font-bold text-forest-900 text-base sm:text-lg">三種爬蟲飼育溫濕度與餵食標準（快速參考卡）</h2>
+            <p class="text-xs text-forest-700 hidden sm:block">點擊可展開或收合對照標準，系統亦會於輸入數值時自動核對</p>
+          </div>
+        </div>
+        <span id="standards-toggle-icon" class="text-forest-800 font-medium text-sm flex items-center gap-1 bg-white px-3 py-1.5 rounded-xl border border-forest-700/20 shadow-xs">
+          <span>收合參考卡</span>
+          <svg class="w-4 h-4 transform transition-transform duration-200" id="standards-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
+        </span>
+      </button>
+
+      <div id="standards-content" class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-forest-700/10">
+        
+        <!-- 卡片 1：鬆獅蜥 -->
+        <div class="rounded-2xl bg-sky-50/70 border-2 border-sky-300/70 p-4 flex flex-col justify-between relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <div class="bg-white px-3 py-1 rounded-full border border-sky-300 shadow-xs">
+              <h3 class="font-bold text-sky-900 text-base">鬆獅蜥 <span class="text-xs font-normal text-sky-700">(大養殖缸)</span></h3>
+            </div>
+            <!-- 鬆獅蜥可愛向量圖示 -->
+            <svg class="w-11 h-11 text-amber-500" viewBox="0 0 48 48" fill="none">
+              <ellipse cx="24" cy="26" rx="14" ry="9" fill="#FBBF24" stroke="#B45309" stroke-width="2"/>
+              <circle cx="35" cy="21" r="6" fill="#FCD34D" stroke="#B45309" stroke-width="2"/>
+              <circle cx="37" cy="20" r="1.2" fill="#78350F"/>
+              <path d="M10 26C6 25 4 21 5 18" stroke="#B45309" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M18 34L16 39M30 34L32 39M32 16L34 14M36 16L38 14" stroke="#B45309" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <ul class="space-y-1.5 text-sm text-gray-800">
+            <li class="flex items-center gap-2"><span class="text-orange-500 font-bold">☀️ 熱區：</span><span class="font-semibold">28–35°C</span> <span class="text-xs text-gray-500">(熱點可達40°C)</span></li>
+            <li class="flex items-center gap-2"><span class="text-indigo-500 font-bold">🌙 涼區：</span><span class="font-semibold">20–24°C</span></li>
+            <li class="flex items-center gap-2"><span class="text-sky-500 font-bold">💧 濕度：</span><span class="font-semibold">30%–40%</span></li>
+          </ul>
+          <div class="mt-3 pt-2.5 border-t border-sky-200 text-xs font-semibold text-sky-900 bg-sky-100/70 rounded-xl px-3 py-1.5 text-center">
+            一至三、五果蔬 ｜ 四昆蟲 ｜ 週末休
+          </div>
+        </div>
+
+        <!-- 卡片 2：豹紋守宮 -->
+        <div class="rounded-2xl bg-amber-50/70 border-2 border-amber-300/80 p-4 flex flex-col justify-between relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <div class="bg-white px-3 py-1 rounded-full border border-amber-300 shadow-xs">
+              <h3 class="font-bold text-amber-900 text-base">豹紋守宮 <span class="text-xs font-normal text-amber-700">(細缸 1)</span></h3>
+            </div>
+            <!-- 豹紋守宮可愛向量圖示 -->
+            <svg class="w-11 h-11" viewBox="0 0 48 48" fill="none">
+              <path d="M12 28C16 22 26 22 32 25C36 27 39 24 38 21" stroke="#D97706" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="13" cy="27" r="5" fill="#FDE68A" stroke="#92400E" stroke-width="2"/>
+              <circle cx="11.5" cy="26" r="1.2" fill="#451A03"/>
+              <circle cx="21" cy="24" r="1.2" fill="#78350F"/>
+              <circle cx="26" cy="24" r="1.2" fill="#78350F"/>
+              <circle cx="24" cy="27" r="1" fill="#78350F"/>
+            </svg>
+          </div>
+          <ul class="space-y-1.5 text-sm text-gray-800">
+            <li class="flex items-center gap-2"><span class="text-orange-500 font-bold">☀️ 熱區：</span><span class="font-semibold">28–32°C</span></li>
+            <li class="flex items-center gap-2"><span class="text-indigo-500 font-bold">🌙 涼區：</span><span class="font-semibold">20–24°C</span></li>
+            <li class="flex items-center gap-2"><span class="text-sky-500 font-bold">💧 濕度：</span><span class="font-semibold">30%–50%</span></li>
+          </ul>
+          <div class="mt-3 pt-2.5 border-t border-amber-200 text-xs font-semibold text-amber-900 bg-amber-100/80 rounded-xl px-3 py-1.5 text-center">
+            隔天餵約 6 隻中蟀 ｜ 餵後噴水
+          </div>
+        </div>
+
+        <!-- 卡片 3：肥尾守宮 -->
+        <div class="rounded-2xl bg-purple-50/70 border-2 border-purple-300/80 p-4 flex flex-col justify-between relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <div class="bg-white px-3 py-1 rounded-full border border-purple-300 shadow-xs">
+              <h3 class="font-bold text-purple-900 text-base">肥尾守宮 <span class="text-xs font-normal text-purple-700">(細缸 2)</span></h3>
+            </div>
+            <!-- 肥尾守宮可愛向量圖示 -->
+            <svg class="w-11 h-11" viewBox="0 0 48 48" fill="none">
+              <ellipse cx="34" cy="26" rx="7" ry="4.5" fill="#C4B5FD" stroke="#5B21B6" stroke-width="2"/>
+              <rect x="15" y="22" width="14" height="8" rx="4" fill="#DDD6FE" stroke="#5B21B6" stroke-width="2"/>
+              <circle cx="13" cy="26" r="4.5" fill="#EDE9FE" stroke="#5B21B6" stroke-width="2"/>
+              <circle cx="11.5" cy="25" r="1.2" fill="#2E1065"/>
+              <path d="M20 22V30M25 22V30" stroke="#6D28D9" stroke-width="2"/>
+            </svg>
+          </div>
+          <ul class="space-y-1.5 text-sm text-gray-800">
+            <li class="flex items-center gap-2"><span class="text-orange-500 font-bold">☀️ 熱區：</span><span class="font-semibold">28–32°C</span></li>
+            <li class="flex items-center gap-2"><span class="text-indigo-500 font-bold">🌙 涼區：</span><span class="font-semibold">20–24°C</span></li>
+            <li class="flex items-center gap-2"><span class="text-sky-500 font-bold">💧 濕度：</span><span class="font-semibold">50%–70%</span></li>
+          </ul>
+          <div class="mt-3 pt-2.5 border-t border-purple-200 text-xs font-semibold text-purple-900 bg-purple-100/80 rounded-xl px-3 py-1.5 text-center">
+            隔天餵約 6 隻中蟀 ｜ 每天早上噴水
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 區塊 2：週一至週六分頁導航列 -->
+    <section>
+      <div class="flex items-center justify-between mb-2 px-1">
+        <span class="text-sm font-bold text-forest-900 flex items-center gap-1.5">
+          <span>📅</span> 請選擇要填寫或檢視的星期：
+        </span>
+        <span id="overall-week-progress" class="text-xs font-semibold text-forest-800 bg-forest-100 px-3 py-1 rounded-full">
+          本週整體完成度：0%
+        </span>
+      </div>
+
+      <div id="day-tabs-container" class="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5">
+        <!-- 由 JS 動態生成週一至週六標籤頁 -->
+      </div>
+    </section>
+
+    <!-- 區塊 3：當日填寫表單主容器 -->
+    <section id="daily-form-container" class="space-y-6">
+      <!-- 由 JS 動態渲染當前選中星期的所有卡片 -->
+    </section>
+
+  </main>
+
+  <!-- 頁尾交接備忘提示 -->
+  <footer class="max-w-6xl w-full mx-auto px-4 pb-8 sm:px-6 no-print">
+    <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 sm:p-5 text-sm text-amber-950 shadow-xs">
+      <div class="font-bold text-amber-900 flex items-center gap-2 mb-2 text-base">
+        <span>📌</span> 團隊交接與緊急照顧備忘
+      </div>
+      <ul class="space-y-1.5 text-xs sm:text-sm text-amber-900/90 list-disc list-inside">
+        <li><strong>請假頂替：</strong>同事若當天缺席，請務必於<span class="underline font-semibold">當天早上在工作群組通知</span>，以便安排頂替餵食。</li>
+        <li><strong>脫皮與浸水：</strong>發現脫皮前兆（體色變白/霧、食慾下降）請於下方紀錄，脫皮後留意腳趾與尾尖是否有殘皮；鬆獅蜥成體每兩週於暖和有陽光日浸水一次。</li>
+        <li><strong>急凍後備糧與假期暫託：</strong>週末或長假期如缺乏活餌，可使用後備「急凍蟋蟀」（室溫解凍 30 分鐘後餵食）。長假期暫託：鬆獅蜥（廖浠如老師）、守宮（張社工／TA）。</li>
+      </ul>
+    </div>
+  </footer>
+
+  <!-- 每週總結報告互動視窗 (Modal) -->
+  <div id="report-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden overflow-y-auto p-3 sm:p-6">
+    <div id="report-content-wrapper" class="bg-white max-w-4xl mx-auto rounded-3xl shadow-2xl border border-forest-700/20 overflow-hidden my-4">
+      
+      <!-- 報告頂部操作列 (列印時隱藏) -->
+      <div class="bg-forest-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📊</span>
+          <h2 class="font-bold text-lg">《綠野仙蹤計劃》每週總結報告預覽</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="printReport()" class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-forest-900 font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow-sm transition">
+            🖨️ 列印 / 另存為 PDF
+          </button>
+          <button onclick="exportWordReport()" class="inline-flex items-center gap-1.5 bg-sky-500 hover:bg-sky-400 text-white font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow-sm transition">
+            📄 匯出 Word (.doc)
+          </button>
+          <button onclick="exportCSVReport()" class="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-forest-900 font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow-sm transition">
+            📊 匯出 Excel (.csv)
+          </button>
+          <button onclick="closeWeeklyReport()" class="inline-flex items-center gap-1 bg-white/15 hover:bg-white/25 text-white px-3 py-2 rounded-xl text-xs sm:text-sm transition">
+            ✕ 關閉
+          </button>
+        </div>
+      </div>
+
+      <!-- 報告實際內容區 (供預覽、列印與匯出 Word) -->
+      <div id="report-printable-body" class="p-6 sm:p-8 space-y-6 text-gray-800">
+        <!-- 由 JS 動態生成完整報告內容 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 自訂確認清空對話框 (取代 confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-200">
+      <div class="flex items-center gap-3 text-rose-600 mb-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center text-xl">⚠️</div>
+        <h3 class="font-bold text-lg text-gray-900">確定要清空本週所有紀錄嗎？</h3>
+      </div>
+      <p class="text-sm text-gray-600 mb-5 leading-relaxed">
+        此動作將會清除週一至週六的所有勾選項目、溫濕度數值與觀察文字。建議您在清空前先點擊「匯出/備份資料 (JSON)」或「生成每週總結報告」存檔。
+      </p>
+      <div class="flex justify-end gap-2.5">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition">
+          取消
+        </button>
+        <button onclick="executeClearWeek()" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 transition">
+          確定清空資料
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 系統常數與初始資料架構
+    // ==========================================
+    const STORAGE_KEY = 'green_wizard_care_log_v1';
+
+    const STAFF_LIST = [
+      '廖浠如老師',
+      '湯逸煒老師',
+      '張家傑社工',
+      '莊敏娟老師',
+      'TA／其他'
+    ];
+
+    const DAYS_CONFIG = [
+      { id: 'mon', label: '週一', short: '一', defaultStaff: '廖浠如老師' },
+      { id: 'tue', label: '週二', short: '二', defaultStaff: '湯逸煒老師' },
+      { id: 'wed', label: '週三', short: '三', defaultStaff: '湯逸煒老師' },
+      { id: 'thu', label: '週四', short: '四', defaultStaff: '張家傑社工' },
+      { id: 'fri', label: '週五', short: '五', defaultStaff: '莊敏娟老師' },
+      { id: 'sat', label: '週六', short: '六', defaultStaff: '張家傑社工' }
+    ];
+
+    // 每日工作核對項目定義
+    const TASK_GROUPS = [
+      {
+        period: '早上回校',
+        icon: '🌅',
+        colorClass: 'bg-amber-50 border-amber-200 text-amber-900',
+        tasks: [
+          {
+            id: 'morning_bearded',
+            area: '【鬆獅蜥】',
+            title: '開暖燈、檢查精神與狀態',
+            satNote: '休',
+            satOptional: true
+          },
+          {
+            id: 'morning_gecko',
+            area: '【守宮缸】',
+            title: '查兩缸溫濕度／肥尾缸噴水加濕',
+            satNote: null,
+            satOptional: false
+          },
+          {
+            id: 'morning_rainforest',
+            area: '【熱帶雨林缸】',
+            title: '餵魚糧、查水泵、觀樹蛙與魚',
+            satNote: '休',
+            satOptional: true
+          },
+          {
+            id: 'morning_desert',
+            area: '【沙漠／水耕區】',
+            title: '查多肉健康、查水耕電子設備',
+            satNote: '休',
+            satOptional: true
+          }
+        ]
+      },
+      {
+        period: '中午前',
+        icon: '☀️',
+        colorClass: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+        tasks: [
+          {
+            id: 'noon_bearded_feed',
+            area: '【鬆獅蜥】',
+            title: '餵食（一至三、五果蔬／四昆蟲）',
+            monNote: '備註：週一需準備一星期蔬菜',
+            thuNote: '今日餵食：昆蟲餐',
+            satNote: '不餵',
+            satOptional: true
+          }
+        ]
+      },
+      {
+        period: '下班前',
+        icon: '🌇',
+        colorClass: 'bg-sky-50 border-sky-200 text-sky-900',
+        tasks: [
+          {
+            id: 'evening_bearded',
+            area: '【鬆獅蜥】',
+            title: '關暖燈、收食物盤及殘餌、換水',
+            satNote: '休',
+            satOptional: true
+          },
+          {
+            id: 'evening_gecko_clean',
+            area: '【守宮缸】',
+            title: '換水、清理糞便與殘餌',
+            satNote: null,
+            satOptional: false
+          },
+          {
+            id: 'evening_gecko_feed',
+            area: '【守宮餵食】',
+            title: '隔天餵中蟀6隻（豹紋餵後噴水；週五若未餵週六12pm前試餵）',
+            hasCalciumOption: true,
+            satNote: null,
+            satOptional: false
+          }
+        ]
+      },
+      {
+        period: '恆常／安全',
+        icon: '🛡️',
+        colorClass: 'bg-purple-50 border-purple-200 text-purple-900',
+        tasks: [
+          {
+            id: 'routine_cricket',
+            area: '【蟋蟀箱】',
+            title: '補充胡蘿蔔、麥皮與水分 (莊敏娟)',
+            satNote: '休',
+            satOptional: true
+          },
+          {
+            id: 'routine_safety',
+            area: '【安全檢查】',
+            title: '確認沙漠缸安全鎖／欄杆提示卡',
+            satNote: null,
+            satOptional: false
+          }
+        ]
+      }
+    ];
+
+    // 溫濕度標準定義
+    const ENV_STANDARDS = {
+      bearded: { name: '鬆獅蜥缸', tempMin: 28, tempMax: 35, humMin: 30, humMax: 40, satRest: true },
+      leopard: { name: '豹紋守宮缸', tempMin: 28, tempMax: 32, humMin: 30, humMax: 50, satRest: false },
+      fattail: { name: '肥尾守宮缸', tempMin: 28, tempMax: 32, humMin: 50, humMax: 70, satRest: false }
+    };
+
+    // 快速觀察標籤
+    const QUICK_OBSERVATION_TAGS = [
+      '進食正常',
+      '已排便',
+      '出現脫皮前兆',
+      '脫皮完成無殘皮',
+      '已浸水',
+      '多肉植物狀態良好',
+      '設備運作正常'
+    ];
+
+    // 全局狀態
+    let currentDayId = 'mon';
+    let appState = null;
+
+    // ==========================================
+    // 2. 初始化與本地儲存管理
+    // ==========================================
+    function getDefaultMondayDate() {
+      const today = new Date();
+      // 若非 2026 年，預設貼近 2026 學期週一，若在 2026 年則取當週週一
+      const target = today.getFullYear() === 2026 ? today : new Date('2026-09-07');
+      const day = target.getDay();
+      const diff = target.getDate() - day + (day === 0 ? -6 : 1);
+      const monday = new Date(target.setDate(diff));
+      return monday.toISOString().split('T')[0];
+    }
+
+    function createInitialState() {
+      const days = {};
+      DAYS_CONFIG.forEach(d => {
+        days[d.id] = {
+          actualStaff: d.defaultStaff,
+          customStaffNote: '',
+          tasks: {},
+          calciumAdded: false,
+          env: {
+            beardedTemp: '',
+            beardedHum: '',
+            leopardTemp: '',
+            leopardHum: '',
+            fattailTemp: '',
+            fattailHum: ''
+          },
+          notes: ''
+        };
+      });
+      return {
+        weekStartDate: getDefaultMondayDate(),
+        days: days
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          // 確保結構完整
+          const base = createInitialState();
+          base.weekStartDate = parsed.weekStartDate || base.weekStartDate;
+          DAYS_CONFIG.forEach(d => {
+            if (parsed.days && parsed.days[d.id]) {
+              base.days[d.id] = {
+                ...base.days[d.id],
+                ...parsed.days[d.id],
+                env: { ...base.days[d.id].env, ...(parsed.days[d.id].env || {}) },
+                tasks: { ...(parsed.days[d.id].tasks || {}) }
+              };
+            }
+          });
+          return base;
+        }
+      } catch (e) {
+        console.error('讀取本機資料失敗:', e);
+      }
+      return createInitialState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const statusText = document.getElementById('save-status-text');
+        if (statusText) {
+          const now = new Date();
+          const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+          statusText.textContent = `已自動儲存 (${timeStr})`;
+        }
+        updateWeekProgressUI();
+      } catch (e) {
+        console.error('儲存資料失敗:', e);
+        showToast('⚠️ 瀏覽器儲存空間不足，建議匯出 JSON 備份', 'error');
+      }
+    }
+
+    // ==========================================
+    // 3. 日期計算與工具函式
+    // ==========================================
+    function formatDateWithDay(startDateStr, offsetDays) {
+      if (!startDateStr) return '--月--日';
+      const parts = startDateStr.split('-');
+      const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      date.setDate(date.getDate() + offsetDays);
+      return `${date.getMonth() + 1}月${date.getDate()}日`;
+    }
+
+    function updateWeekEndDisplay() {
+      const startInput = document.getElementById('week-start-date');
+      const endDisplay = document.getElementById('week-end-display');
+      if (startInput && endDisplay) {
+        appState.weekStartDate = startInput.value;
+        const satStr = formatDateWithDay(appState.weekStartDate, 5);
+        endDisplay.textContent = `${satStr} (六)`;
+        saveState();
+        renderDayTabs();
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-rose-600 text-white' : 'bg-forest-900 text-white border border-forest-600';
+      toast.className = `${bgClass} px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // ==========================================
+    // 4. 介面渲染邏輯
+    // ==========================================
+    function toggleStandardsCard() {
+      const content = document.getElementById('standards-content');
+      const chevron = document.getElementById('standards-chevron');
+      const toggleText = document.querySelector('#standards-toggle-icon span');
+      const isHidden = content.classList.contains('hidden');
+
+      if (isHidden) {
+        content.classList.remove('hidden');
+        chevron.classList.remove('rotate-180');
+        toggleText.textContent = '收合參考卡';
+      } else {
+        content.classList.add('hidden');
+        chevron.classList.add('rotate-180');
+        toggleText.textContent = '展開參考卡';
+      }
+    }
+
+    function calculateDayCompletion(dayId) {
+      const isSat = dayId === 'sat';
+      const dayData = appState.days[dayId];
+      let requiredTotal = 0;
+      let completedCount = 0;
+
+      TASK_GROUPS.forEach(group => {
+        group.tasks.forEach(task => {
+          const isOptional = isSat && task.satOptional;
+          if (!isOptional) {
+            requiredTotal++;
+            if (dayData.tasks[task.id]) {
+              completedCount++;
+            }
+          }
+        });
+      });
+
+      return { completedCount, requiredTotal };
+    }
+
+    function updateWeekProgressUI() {
+      let totalReq = 0;
+      let totalDone = 0;
+      DAYS_CONFIG.forEach(d => {
+        const { completedCount, requiredTotal } = calculateDayCompletion(d.id);
+        totalReq += requiredTotal;
+        totalDone += completedCount;
+      });
+      const pct = totalReq > 0 ? Math.round((totalDone / totalReq) * 100) : 0;
+      const el = document.getElementById('overall-week-progress');
+      if (el) {
+        el.textContent = `本週整體完成度：${pct}% (${totalDone}/${totalReq} 項)`;
+      }
+      renderDayTabs();
+    }
+
+    function renderDayTabs() {
+      const container = document.getElementById('day-tabs-container');
+      if (!container) return;
+
+      container.innerHTML = DAYS_CONFIG.map((day, idx) => {
+        const isActive = day.id === currentDayId;
+        const dateLabel = formatDateWithDay(appState.weekStartDate, idx);
+        const { completedCount, requiredTotal } = calculateDayCompletion(day.id);
+        const isAllDone = completedCount === requiredTotal && requiredTotal > 0;
+        const dayData = appState.days[day.id];
+        const isSubstituted = dayData.actualStaff !== day.defaultStaff;
+
+        const baseBtnClass = isActive
+          ? 'bg-forest-800 text-white border-forest-900 shadow-md ring-2 ring-forest-600/40 scale-[1.02]'
+          : 'bg-white text-gray-700 border-gray-200 hover:bg-forest-50 hover:border-forest-300';
+
+        return `
+          <button onclick="switchDay('${day.id}')" class="card-transition rounded-2xl p-2.5 sm:p-3 border text-left flex flex-col justify-between relative ${baseBtnClass}">
+            <div class="flex items-center justify-between w-full">
+              <span class="font-bold text-base sm:text-lg">${day.label}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full font-semibold ${
+                isAllDone
+                  ? (isActive ? 'bg-emerald-400 text-forest-900' : 'bg-emerald-100 text-emerald-800')
+                  : (isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600')
+              }">
+                ${isAllDone ? '✓ 完成' : `${completedCount}/${requiredTotal}`}
+              </span>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-xs ${isActive ? 'text-forest-100' : 'text-gray-500'}">
+              <span>${dateLabel}</span>
+              <span class="truncate max-w-[72px] font-medium ${isSubstituted ? (isActive ? 'text-amber-300' : 'text-amber-600') : ''}">
+                ${dayData.actualStaff.replace('老師', '').replace('社工', '')}${isSubstituted ? '(調)' : ''}
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchDay(dayId) {
+      currentDayId = dayId;
+      renderDayTabs();
+      renderDailyForm();
+    }
+
+    function checkEnvAlert(type, kind, valueStr) {
+      if (valueStr === '' || valueStr === null || isNaN(Number(valueStr))) {
+        return null;
+      }
+      const val = Number(valueStr);
+      const std = ENV_STANDARDS[type];
+      if (kind === 'temp') {
+        if (val < std.tempMin) return `⚠️ 溫度偏低 (低於 ${std.tempMin}°C)`;
+        if (val > std.tempMax) return `⚠️ 溫度過高 (高於 ${std.tempMax}°C)`;
+      } else if (kind === 'hum') {
+        if (val < std.humMin) return `⚠️ 濕度偏低 (低於 ${std.humMin}%)`;
+        if (val > std.humMax) return `⚠️ 濕度過高 (高於 ${std.humMax}%)`;
+      }
+      return null;
+    }
+
+    function renderDailyForm() {
+      const container = document.getElementById('daily-form-container');
+      const dayConfig = DAYS_CONFIG.find(d => d.id === currentDayId);
+      const dayIndex = DAYS_CONFIG.findIndex(d => d.id === currentDayId);
+      const dateStr = formatDateWithDay(appState.weekStartDate, dayIndex);
+      const dayData = appState.days[currentDayId];
+      const isSat = currentDayId === 'sat';
+      const isSubstituted = dayData.actualStaff !== dayConfig.defaultStaff;
+
+      // 區塊 A：當值人員確認
+      const sectionA = `
+        <div class="bg-white rounded-2xl shadow-sm border border-forest-700/20 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-forest-800 text-white flex items-center justify-center font-bold text-sm">A</span>
+              <div>
+                <h3 class="font-bold text-lg text-forest-900">${dayConfig.label}（${dateStr}）當值人員確認</h3>
+                <p class="text-xs text-gray-500">原定編更負責同事：<strong class="text-forest-800">${dayConfig.defaultStaff}</strong></p>
+              </div>
+            </div>
+            ${isSubstituted ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">🔄 已標註調動當值</span>` : `<span class="px-3 py-1 rounded-full text-xs font-medium bg-forest-50 text-forest-800">正常編更當值</span>`}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold text-gray-700 mb-1.5">實際執行同事（簽名確認）</label>
+              <select onchange="updateStaff(this.value)" class="w-full rounded-xl border-2 border-gray-200 focus:border-forest-600 focus:outline-none px-3.5 py-2.5 text-sm font-semibold bg-earth-50 text-gray-800">
+                ${STAFF_LIST.map(staff => `<option value="${staff}" ${dayData.actualStaff === staff ? 'selected' : ''}>${staff}${staff === dayConfig.defaultStaff ? '（原定負責）' : ''}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-gray-700 mb-1.5">調動或頂替備註（選填）</label>
+              <input type="text" value="${escapeHtml(dayData.customStaffNote || '')}" oninput="updateStaffNote(this.value)" placeholder="例如：由陳老師代為早上開燈、TA協助餵食..." class="w-full rounded-xl border-2 border-gray-200 focus:border-forest-600 focus:outline-none px-3.5 py-2.5 text-sm bg-white" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      // 區塊 B：每日照顧工作核對清單（大按鈕勾選卡片）
+      const sectionB = `
+        <div class="bg-white rounded-2xl shadow-sm border border-forest-700/20 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-forest-800 text-white flex items-center justify-center font-bold text-sm">B</span>
+              <div>
+                <h3 class="font-bold text-lg text-forest-900">每日照顧工作核對清單</h3>
+                <p class="text-xs text-gray-500">直接點擊下方卡片即可完成勾選（大觸控區域設計）</p>
+              </div>
+            </div>
+            <button onclick="checkAllRequiredToday()" class="text-xs font-bold bg-forest-100 hover:bg-forest-200 text-forest-900 px-3 py-1.5 rounded-xl transition">
+              ✓ 一鍵勾選今日應辦項目
+            </button>
+          </div>
+
+          <div class="space-y-5">
+            ${TASK_GROUPS.map(group => `
+              <div>
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border mb-2.5 ${group.colorClass}">
+                  <span>${group.icon}</span>
+                  <span>${group.period}</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  ${group.tasks.map(task => {
+                    const isChecked = !!dayData.tasks[task.id];
+                    const showSatBadge = isSat && task.satNote;
+                    const showMonNote = currentDayId === 'mon' && task.monNote;
+                    const showThuNote = currentDayId === 'thu' && task.thuNote;
+
+                    return `
+                      <div class="rounded-2xl border-2 p-3.5 transition select-none flex flex-col justify-between ${
+                        isChecked
+                          ? 'bg-forest-50/90 border-forest-600 shadow-xs'
+                          : (showSatBadge ? 'bg-gray-50/80 border-gray-200 opacity-85 hover:opacity-100' : 'bg-white border-gray-200 hover:border-forest-400')
+                      }">
+                        <div onclick="toggleTask('${task.id}')" class="flex items-start gap-3 cursor-pointer">
+                          <!-- 大型觸控勾選框 -->
+                          <div class="w-7 h-7 rounded-xl border-2 flex items-center justify-center shrink-0 mt-0.5 transition ${
+                            isChecked ? 'bg-forest-700 border-forest-700 text-white' : 'bg-white border-gray-300'
+                          }">
+                            ${isChecked ? `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>` : ''}
+                          </div>
+
+                          <div class="flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span class="font-bold text-sm text-forest-900">${task.area}</span>
+                              ${showSatBadge ? `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-gray-200 text-gray-700">週六：${task.satNote}</span>` : ''}
+                              ${showMonNote ? `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-100 text-amber-800">${task.monNote}</span>` : ''}
+                              ${showThuNote ? `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800">${task.thuNote}</span>` : ''}
+                            </div>
+                            <p class="text-sm mt-1 ${isChecked ? 'text-forest-900 font-medium' : 'text-gray-700'}">${task.title}</p>
+                          </div>
+                        </div>
+
+                        ${task.hasCalciumOption ? `
+                          <div class="mt-2.5 pt-2 border-t border-gray-200/80 pl-10 flex items-center justify-between">
+                            <label onclick="event.stopPropagation()" class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg border border-amber-200 transition">
+                              <input type="checkbox" ${dayData.calciumAdded ? 'checked' : ''} onchange="toggleCalcium(this.checked)" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500" />
+                              <span>🦴 本次餵食已添加營養粉（鈣粉／維生素）</span>
+                            </label>
+                          </div>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      // 區塊 C：每日環境溫濕度數值輸入
+      const envCardsHtml = Object.keys(ENV_STANDARDS).map(key => {
+        const std = ENV_STANDARDS[key];
+        const tempKey = `${key}Temp`;
+        const humKey = `${key}Hum`;
+        const tempVal = dayData.env[tempKey];
+        const humVal = dayData.env[humKey];
+        const tempAlert = checkEnvAlert(key, 'temp', tempVal);
+        const humAlert = checkEnvAlert(key, 'hum', humVal);
+
+        const themeMap = {
+          bearded: { bg: 'bg-sky-50/50', border: 'border-sky-200', title: 'text-sky-900' },
+          leopard: { bg: 'bg-amber-50/50', border: 'border-amber-200', title: 'text-amber-900' },
+          fattail: { bg: 'bg-purple-50/50', border: 'border-purple-200', title: 'text-purple-900' }
+        }[key];
+
+        return `
+          <div class="rounded-2xl border-2 ${themeMap.border} ${themeMap.bg} p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="font-bold text-base ${themeMap.title}">${std.name}</h4>
+              ${(isSat && std.satRest) ? `<span class="text-xs font-bold px-2 py-0.5 rounded-md bg-gray-200 text-gray-700">週六休息 (選填)</span>` : ''}
+            </div>
+
+            <div class="space-y-3">
+              <!-- 溫度輸入 -->
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label class="font-bold text-gray-700">🌡️ 溫度 (°C)</label>
+                  <span class="text-gray-500">標準：${std.tempMin}–${std.tempMax}°C</span>
+                </div>
+                <input type="number" step="0.1" inputmode="decimal" value="${tempVal}" oninput="updateEnv('${tempKey}', this.value)" placeholder="輸入溫度"
+                  class="w-full rounded-xl border-2 px-3 py-2 text-base font-bold bg-white focus:outline-none ${
+                    tempAlert ? 'border-rose-500 text-rose-700 bg-rose-50/40' : 'border-gray-200 focus:border-forest-600 text-gray-900'
+                  }" />
+                <div id="alert-${tempKey}" class="mt-1 min-h-[20px]">
+                  ${tempAlert ? `<span class="inline-block text-xs font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md">${tempAlert}</span>` : (tempVal !== '' ? `<span class="inline-block text-xs font-semibold text-emerald-700">✓ 溫度正常</span>` : '')}
+                </div>
+              </div>
+
+              <!-- 濕度輸入 -->
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label class="font-bold text-gray-700">💧 濕度 (%)</label>
+                  <span class="text-gray-500">標準：${std.humMin}–${std.humMax}%</span>
+                </div>
+                <input type="number" step="1" inputmode="numeric" value="${humVal}" oninput="updateEnv('${humKey}', this.value)" placeholder="輸入濕度"
+                  class="w-full rounded-xl border-2 px-3 py-2 text-base font-bold bg-white focus:outline-none ${
+                    humAlert ? 'border-rose-500 text-rose-700 bg-rose-50/40' : 'border-gray-200 focus:border-forest-600 text-gray-900'
+                  }" />
+                <div id="alert-${humKey}" class="mt-1 min-h-[20px]">
+                  ${humAlert ? `<span class="inline-block text-xs font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md">${humAlert}</span>` : (humVal !== '' ? `<span class="inline-block text-xs font-semibold text-emerald-700">✓ 濕度正常</span>` : '')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const sectionC = `
+        <div class="bg-white rounded-2xl shadow-sm border border-forest-700/20 p-5">
+          <div class="flex items-center gap-2.5 pb-3 mb-4 border-b border-gray-100">
+            <span class="w-8 h-8 rounded-xl bg-forest-800 text-white flex items-center justify-center font-bold text-sm">C</span>
+            <div>
+              <h3 class="font-bold text-lg text-forest-900">每日環境溫濕度數值輸入</h3>
+              <p class="text-xs text-gray-500">輸入後系統會自動比對飼育標準，若超出範圍將即時顯示警示標籤</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${envCardsHtml}
+          </div>
+        </div>
+      `;
+
+      // 區塊 D：健康與植物異常觀察紀錄
+      const sectionD = `
+        <div class="bg-white rounded-2xl shadow-sm border border-forest-700/20 p-5">
+          <div class="flex items-center gap-2.5 pb-3 mb-4 border-b border-gray-100">
+            <span class="w-8 h-8 rounded-xl bg-forest-800 text-white flex items-center justify-center font-bold text-sm">D</span>
+            <div>
+              <h3 class="font-bold text-lg text-forest-900">健康、脫皮與植物異常觀察紀錄</h3>
+              <p class="text-xs text-gray-500">可點擊下方快速標籤加入常用紀錄，或直接輸入詳細觀察</p>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <span class="text-xs font-bold text-gray-600 block mb-2">⚡ 點擊快速加入觀察標籤：</span>
+            <div class="flex flex-wrap gap-2">
+              ${QUICK_OBSERVATION_TAGS.map(tag => `
+                <button type="button" onclick="appendObservationTag('${tag}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-forest-50 hover:bg-forest-100 text-forest-900 border border-forest-700/25 transition active:scale-95">
+                  + ${tag}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <textarea id="daily-notes-textarea" rows="3" oninput="updateNotes(this.value)" placeholder="請填寫今日動物進食狀況、排泄物形狀顏色、脫皮進度，或雨林缸／多肉植物／水耕系統之異常情況..."
+            class="w-full rounded-xl border-2 border-gray-200 focus:border-forest-600 focus:outline-none p-3.5 text-sm bg-earth-50/60 leading-relaxed">${escapeHtml(dayData.notes || '')}</textarea>
+        </div>
+      `;
+
+      container.innerHTML = sectionA + sectionB + sectionC + sectionD;
+    }
+
+    // ==========================================
+    // 5. 表單互動與事件處理
+    // ==========================================
+    function updateStaff(val) {
+      appState.days[currentDayId].actualStaff = val;
+      saveState();
+      renderDailyForm();
+    }
+
+    function updateStaffNote(val) {
+      appState.days[currentDayId].customStaffNote = val;
+      saveState();
+    }
+
+    function toggleTask(taskId) {
+      const currentVal = !!appState.days[currentDayId].tasks[taskId];
+      appState.days[currentDayId].tasks[taskId] = !currentVal;
+      saveState();
+      renderDailyForm();
+    }
+
+    function toggleCalcium(checked) {
+      appState.days[currentDayId].calciumAdded = checked;
+      // 若勾選了添加營養粉，順便自動勾選守宮餵食項目方便操作
+      if (checked) {
+        appState.days[currentDayId].tasks['evening_gecko_feed'] = true;
+      }
+      saveState();
+      renderDailyForm();
+    }
+
+    function checkAllRequiredToday() {
+      const isSat = currentDayId === 'sat';
+      TASK_GROUPS.forEach(group => {
+        group.tasks.forEach(task => {
+          if (!(isSat && task.satOptional)) {
+            appState.days[currentDayId].tasks[task.id] = true;
+          }
+        });
+      });
+      saveState();
+      renderDailyForm();
+      showToast('✓ 已勾選今日所有應辦照顧項目');
+    }
+
+    function updateEnv(fieldKey, val) {
+      appState.days[currentDayId].env[fieldKey] = val;
+      saveState();
+
+      // 即時更新警示標籤而無需重繪整個表單（避免輸入框失去焦點）
+      const type = fieldKey.replace('Temp', '').replace('Hum', '');
+      const kind = fieldKey.endsWith('Temp') ? 'temp' : 'hum';
+      const alertMsg = checkEnvAlert(type, kind, val);
+      const alertContainer = document.getElementById(`alert-${fieldKey}`);
+      const inputEl = document.querySelector(`input[oninput="updateEnv('${fieldKey}', this.value)"]`);
+
+      if (alertContainer) {
+        if (alertMsg) {
+          alertContainer.innerHTML = `<span class="inline-block text-xs font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md">${alertMsg}</span>`;
+        } else if (val !== '') {
+          alertContainer.innerHTML = `<span class="inline-block text-xs font-semibold text-emerald-700">✓ ${kind === 'temp' ? '溫度' : '濕度'}正常</span>`;
+        } else {
+          alertContainer.innerHTML = '';
+        }
+      }
+
+      if (inputEl) {
+        if (alertMsg) {
+          inputEl.classList.remove('border-gray-200', 'focus:border-forest-600', 'text-gray-900');
+          inputEl.classList.add('border-rose-500', 'text-rose-700', 'bg-rose-50/40');
+        } else {
+          inputEl.classList.add('border-gray-200', 'focus:border-forest-600', 'text-gray-900');
+          inputEl.classList.remove('border-rose-500', 'text-rose-700', 'bg-rose-50/40');
+        }
+      }
+    }
+
+    function appendObservationTag(tag) {
+      const textarea = document.getElementById('daily-notes-textarea');
+      let current = appState.days[currentDayId].notes || '';
+      if (current.trim() === '') {
+        current = tag;
+      } else if (!current.includes(tag)) {
+        current = current.trim() + '；' + tag;
+      }
+      appState.days[currentDayId].notes = current;
+      if (textarea) textarea.value = current;
+      saveState();
+      showToast(`已加入「${tag}」`);
+    }
+
+    function updateNotes(val) {
+      appState.days[currentDayId].notes = val;
+      saveState();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==========================================
+    // 6. 每週總結報告生成與分析引擎
+    // ==========================================
+    function generateWeeklySummaryData() {
+      let totalReq = 0;
+      let totalDone = 0;
+      const dailyStats = [];
+      const missedItems = [];
+
+      // 溫濕度統計容器
+      const envStats = {
+        bearded: { temps: [], hums: [], alerts: [] },
+        leopard: { temps: [], hums: [], alerts: [] },
+        fattail: { temps: [], hums: [], alerts: [] }
+      };
+
+      // 餵食統計
+      let beardedFeedCount = 0;
+      let geckoFeedCount = 0;
+      let calciumCount = 0;
+
+      DAYS_CONFIG.forEach((dayCfg, idx) => {
+        const dData = appState.days[dayCfg.id];
+        const dateStr = formatDateWithDay(appState.weekStartDate, idx);
+        const isSat = dayCfg.id === 'sat';
+        const { completedCount, requiredTotal } = calculateDayCompletion(dayCfg.id);
+
+        totalReq += requiredTotal;
+        totalDone += completedCount;
+
+        // 檢查未完成項目
+        TASK_GROUPS.forEach(group => {
+          group.tasks.forEach(task => {
+            if (!(isSat && task.satOptional) && !dData.tasks[task.id]) {
+              missedItems.push(`${dayCfg.label}（${dateStr}）${group.period}：${task.area}${task.title}`);
+            }
+          });
+        });
+
+        // 統計餵食
+        if (dData.tasks['noon_bearded_feed']) beardedFeedCount++;
+        if (dData.tasks['evening_gecko_feed']) geckoFeedCount++;
+        if (dData.calciumAdded) calciumCount++;
+
+        // 統計溫濕度與超標警示
+        Object.keys(ENV_STANDARDS).forEach(speciesKey => {
+          const std = ENV_STANDARDS[speciesKey];
+          const tVal = dData.env[`${speciesKey}Temp`];
+          const hVal = dData.env[`${speciesKey}Hum`];
+
+          if (tVal !== '' && !isNaN(Number(tVal))) {
+            const numT = Number(tVal);
+            envStats[speciesKey].temps.push(numT);
+            const tAlert = checkEnvAlert(speciesKey, 'temp', tVal);
+            if (tAlert) {
+              envStats[speciesKey].alerts.push(`${dayCfg.label}(${dateStr}) 實測 ${numT}°C — ${tAlert.replace('⚠️ ', '')}`);
+            }
+          }
+          if (hVal !== '' && !isNaN(Number(hVal))) {
+            const numH = Number(hVal);
+            envStats[speciesKey].hums.push(numH);
+            const hAlert = checkEnvAlert(speciesKey, 'hum', hVal);
+            if (hAlert) {
+              envStats[speciesKey].alerts.push(`${dayCfg.label}(${dateStr}) 實測 ${numH}% — ${hAlert.replace('⚠️ ', '')}`);
+            }
+          }
+        });
+
+        dailyStats.push({
+          dayLabel: dayCfg.label,
+          dateStr,
+          defaultStaff: dayCfg.defaultStaff,
+          actualStaff: dData.actualStaff,
+          customStaffNote: dData.customStaffNote,
+          completedCount,
+          requiredTotal,
+          pct: requiredTotal > 0 ? Math.round((completedCount / requiredTotal) * 100) : 0,
+          env: dData.env,
+          notes: dData.notes,
+          calciumAdded: dData.calciumAdded,
+          geckoFed: !!dData.tasks['evening_gecko_feed'],
+          beardedFed: !!dData.tasks['noon_bearded_feed']
+        });
+      });
+
+      const overallPct = totalReq > 0 ? Math.round((totalDone / totalReq) * 100) : 0;
+
+      // 計算平均與極值
+      const summarizeNumbers = (arr) => {
+        if (!arr.length) return { avg: '無紀錄', min: '-', max: '-' };
+        const sum = arr.reduce((a, b) => a + b, 0);
+        return {
+          avg: (sum / arr.length).toFixed(1),
+          min: Math.min(...arr).toFixed(1),
+          max: Math.max(...arr).toFixed(1)
+        };
+      };
+
+      const envSummary = {};
+      Object.keys(ENV_STANDARDS).forEach(k => {
+        envSummary[k] = {
+          name: ENV_STANDARDS[k].name,
+          tempRange: `${ENV_STANDARDS[k].tempMin}–${ENV_STANDARDS[k].tempMax}°C`,
+          humRange: `${ENV_STANDARDS[k].humMin}–${ENV_STANDARDS[k].humMax}%`,
+          temp: summarizeNumbers(envStats[k].temps),
+          hum: summarizeNumbers(envStats[k].hums),
+          alerts: envStats[k].alerts
+        };
+      });
+
+      return {
+        startDate: formatDateWithDay(appState.weekStartDate, 0),
+        endDate: formatDateWithDay(appState.weekStartDate, 5),
+        fullStartDate: appState.weekStartDate,
+        totalDone,
+        totalReq,
+        overallPct,
+        dailyStats,
+        missedItems,
+        envSummary,
+        beardedFeedCount,
+        geckoFeedCount,
+        calciumCount
+      };
+    }
+
+    function openWeeklyReport() {
+      const data = generateWeeklySummaryData();
+      const bodyEl = document.getElementById('report-printable-body');
+      const generatedTime = new Date().toLocaleString('zh-HK', { hour12: false });
+
+      const allEnvAlerts = [
+        ...data.envSummary.bearded.alerts.map(a => `【鬆獅蜥缸】${a}`),
+        ...data.envSummary.leopard.alerts.map(a => `【豹紋守宮缸】${a}`),
+        ...data.envSummary.fattail.alerts.map(a => `【肥尾守宮缸】${a}`)
+      ];
+
+      bodyEl.innerHTML = `
+        <!-- 報告表頭 -->
+        <div class="border-b-2 border-forest-800 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold tracking-wider text-forest-700 uppercase">Green Wizard Project • Weekly Care Summary</div>
+            <h1 class="text-2xl font-black text-forest-900 mt-0.5">《綠野仙蹤計劃》每週生物照顧與觀察總結報告</h1>
+          </div>
+          <div class="text-xs sm:text-sm text-gray-600 sm:text-right">
+            <div><strong>紀錄週期：</strong>${data.fullStartDate}（一）至 ${data.endDate}（六）</div>
+            <div><strong>報告生成時間：</strong>${generatedTime}</div>
+          </div>
+        </div>
+
+        <!-- 1. 核心指標摘要卡片 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 print-break-inside-avoid">
+          <div class="bg-forest-50 border border-forest-600/30 rounded-2xl p-4">
+            <div class="text-xs font-bold text-forest-800">1. 本週照顧工作總完成度</div>
+            <div class="text-3xl font-black text-forest-900 mt-1">${data.overallPct}%</div>
+            <div class="text-xs text-gray-600 mt-1">已完成 ${data.totalDone} / ${data.totalReq} 項應辦工作</div>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4">
+            <div class="text-xs font-bold text-amber-900">2. 本週餵食與營養補充追蹤</div>
+            <div class="text-sm font-bold text-gray-800 mt-1.5 space-y-1">
+              <div>🦎 鬆獅蜥餵食：<span class="text-amber-800 text-base">${data.beardedFeedCount}</span> 次 <span class="text-xs font-normal text-gray-500">(標準4次)</span></div>
+              <div>🦎 守宮餵食：<span class="text-amber-800 text-base">${data.geckoFeedCount}</span> 次 ｜ 🦴 加營養粉：<span class="text-emerald-700 text-base">${data.calciumCount}</span> 次</div>
+            </div>
+          </div>
+
+          <div class="${allEnvAlerts.length > 0 ? 'bg-rose-50 border-rose-300' : 'bg-emerald-50 border-emerald-300'} border rounded-2xl p-4">
+            <div class="text-xs font-bold ${allEnvAlerts.length > 0 ? 'text-rose-900' : 'text-emerald-900'}">3. 環境溫濕度異常警示次數</div>
+            <div class="text-3xl font-black ${allEnvAlerts.length > 0 ? 'text-rose-700' : 'text-emerald-800'} mt-1">${allEnvAlerts.length} 次</div>
+            <div class="text-xs text-gray-600 mt-1">${allEnvAlerts.length > 0 ? '請留意下方異常數值明細並調整設備' : '本週所有已紀錄數值均符合標準'}</div>
+          </div>
+        </div>
+
+        <!-- 2. 各缸溫濕度週統計摘要表 -->
+        <div class="print-break-inside-avoid">
+          <h3 class="font-bold text-base text-forest-900 mb-2 flex items-center gap-1.5">
+            <span>🌡️</span> 一、 各養殖缸溫濕度週統計摘要
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border border-gray-300 rounded-xl overflow-hidden">
+              <thead class="bg-forest-800 text-white">
+                <tr>
+                  <th class="py-2 px-3 text-left">養殖缸 / 物種</th>
+                  <th class="py-2 px-3 text-center">標準溫度</th>
+                  <th class="py-2 px-3 text-center">本週平均溫度 (最低–最高)</th>
+                  <th class="py-2 px-3 text-center">標準濕度</th>
+                  <th class="py-2 px-3 text-center">本週平均濕度 (最低–最高)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200">
+                ${Object.values(data.envSummary).map(item => `
+                  <tr>
+                    <td class="py-2 px-3 font-bold text-gray-900">${item.name}</td>
+                    <td class="py-2 px-3 text-center text-gray-600">${item.tempRange}</td>
+                    <td class="py-2 px-3 text-center font-semibold">
+                      ${item.temp.avg === '無紀錄' ? '<span class="text-gray-400">無紀錄</span>' : `${item.temp.avg}°C <span class="text-xs font-normal text-gray-500">(${item.temp.min}–${item.temp.max}°C)</span>`}
+                    </td>
+                    <td class="py-2 px-3 text-center text-gray-600">${item.humRange}</td>
+                    <td class="py-2 px-3 text-center font-semibold">
+                      ${item.hum.avg === '無紀錄' ? '<span class="text-gray-400">無紀錄</span>' : `${item.hum.avg}% <span class="text-xs font-normal text-gray-500">(${item.hum.min}–${item.hum.max}%)</span>`}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          ${allEnvAlerts.length > 0 ? `
+            <div class="mt-2.5 bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-900">
+              <div class="font-bold mb-1">⚠️ 本週溫濕度超出標準範圍明細：</div>
+              <ul class="list-disc list-inside space-y-0.5">
+                ${allEnvAlerts.map(a => `<li>${a}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- 3. 每日完成率、當值簽名與健康觀察彙整表 -->
+        <div class="print-break-inside-avoid">
+          <h3 class="font-bold text-base text-forest-900 mb-2 flex items-center gap-1.5">
+            <span>📋</span> 二、 每日當值簽名、環境數值與健康異常觀察彙整表
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm border border-gray-300">
+              <thead class="bg-forest-100 text-forest-900">
+                <tr>
+                  <th class="py-2 px-2.5 text-left w-20">星期</th>
+                  <th class="py-2 px-2.5 text-left w-28">實際當值</th>
+                  <th class="py-2 px-2.5 text-center w-20">完成度</th>
+                  <th class="py-2 px-2.5 text-center">鬆獅蜥<br><span class="font-normal text-xs">(溫/濕)</span></th>
+                  <th class="py-2 px-2.5 text-center">豹紋守宮<br><span class="font-normal text-xs">(溫/濕)</span></th>
+                  <th class="py-2 px-2.5 text-center">肥尾守宮<br><span class="font-normal text-xs">(溫/濕)</span></th>
+                  <th class="py-2 px-2.5 text-left">進食、脫皮、排泄或植物觀察紀錄</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200">
+                ${data.dailyStats.map(d => {
+                  const isSub = d.actualStaff !== d.defaultStaff;
+                  const bStr = (d.env.beardedTemp || d.env.beardedHum) ? `${d.env.beardedTemp || '-'}° / ${d.env.beardedHum || '-'}%` : (d.dayLabel === '週六' ? '休' : '-');
+                  const lStr = (d.env.leopardTemp || d.env.leopardHum) ? `${d.env.leopardTemp || '-'}° / ${d.env.leopardHum || '-'}%` : '-';
+                  const fStr = (d.env.fattailTemp || d.env.fattailHum) ? `${d.env.fattailTemp || '-'}° / ${d.env.fattailHum || '-'}%` : '-';
+                  const badges = [];
+                  if (d.beardedFed) badges.push('鬆獅已餵');
+                  if (d.geckoFed) badges.push(`守宮已餵${d.calciumAdded ? '(+營養粉)' : ''}`);
+                  if (d.customStaffNote) badges.push(`調動:${d.customStaffNote}`);
+
+                  return `
+                    <tr>
+                      <td class="py-2 px-2.5 font-bold">${d.dayLabel}<br><span class="text-xs font-normal text-gray-500">${d.dateStr}</span></td>
+                      <td class="py-2 px-2.5">
+                        <span class="font-semibold">${d.actualStaff}</span>
+                        ${isSub ? `<br><span class="text-xs text-amber-700">(原:${d.defaultStaff.replace('老師','').replace('社工','')})</span>` : ''}
+                      </td>
+                      <td class="py-2 px-2.5 text-center font-bold ${d.pct === 100 ? 'text-emerald-700' : 'text-amber-700'}">${d.pct}%<br><span class="text-xs font-normal text-gray-500">(${d.completedCount}/${d.requiredTotal})</span></td>
+                      <td class="py-2 px-2.5 text-center">${bStr}</td>
+                      <td class="py-2 px-2.5 text-center">${lStr}</td>
+                      <td class="py-2 px-2.5 text-center">${fStr}</td>
+                      <td class="py-2 px-2.5">
+                        ${badges.length ? `<div class="text-xs font-semibold text-forest-800 mb-0.5">[${badges.join('｜')}]</div>` : ''}
+                        <div>${d.notes ? escapeHtml(d.notes) : '<span class="text-gray-400">無異常紀錄</span>'}</div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. 未完成／漏填項目提醒 -->
+        <div class="print-break-inside-avoid">
+          <h3 class="font-bold text-base text-forest-900 mb-2 flex items-center gap-1.5">
+            <span>🔍</span> 三、 未完成或漏填工作項目核對
+          </h3>
+          ${data.missedItems.length === 0 ? `
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-sm text-emerald-800 font-semibold">
+              🎉 太棒了！本週週一至週六所有應辦照顧工作均已 100% 完成並勾選紀錄。
+            </div>
+          ` : `
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs sm:text-sm text-amber-950">
+              <div class="font-bold mb-1.5">以下項目尚未勾選完成（共 ${data.missedItems.length} 項，如已執行請補勾選）：</div>
+              <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1 list-disc list-inside text-amber-900">
+                ${data.missedItems.map(item => `<li>${item}</li>`).join('')}
+              </ul>
+            </div>
+          `}
+        </div>
+
+        <!-- 5. 交接與緊急照顧備忘 -->
+        <div class="bg-gray-50 border border-gray-300 rounded-xl p-4 text-xs text-gray-700 space-y-1 print-break-inside-avoid">
+          <div class="font-bold text-gray-900 text-sm mb-1">📌 交接與緊急照顧備忘（存檔參考）</div>
+          <div>1. <strong>請假頂替：</strong>同事若當天缺席，請務必於當天早上在工作群組通知，以便安排頂替餵食。</div>
+          <div>2. <strong>脫皮與浸水：</strong>發現脫皮前兆（體色變白/霧、食慾下降）請持續追蹤，脫皮後留意腳趾與尾尖是否有殘皮；鬆獅蜥成體每兩週於暖和有陽光日浸水一次。</div>
+          <div>3. <strong>急凍後備糧與長假期：</strong>週末或長假期如缺乏活餌，可使用後備「急凍蟋蟀」（室溫解凍 30 分鐘後餵食）。長假期暫託：鬆獅蜥（廖浠如老師）、守宮（張社工／TA）。</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+      document.getElementById('report-modal').classList.remove('hidden');
+    }
+
+    function closeWeeklyReport() {
+      document.getElementById('report-modal').classList.add('hidden');
+    }
+
+    // ==========================================
+    // 7. 匯出功能 (PDF 列印 / Word / CSV / JSON)
+    // ==========================================
+    function printReport() {
+      window.print();
+    }
+
+    function exportWordReport() {
+      const reportHtml = document.getElementById('report-printable-body').innerHTML;
+      const docContent = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head>
+          <meta charset='utf-8'>
+          <title>《綠野仙蹤計劃》每週生物照顧與觀察總結報告</title>
+          <style>
+            body { font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; color: #1f2937; line-height: 1.5; }
+            h1 { color: #1B4332; font-size: 18pt; border-bottom: 2px solid #2D6A4F; padding-bottom: 6px; }
+            h3 { color: #1B4332; font-size: 13pt; margin-top: 16px; }
+            table { border-collapse: collapse; width: 100%; margin-top: 8px; margin-bottom: 12px; font-size: 10pt; }
+            th { background-color: #2D6A4F; color: #ffffff; border: 1px solid #9ca3af; padding: 6px; text-align: left; }
+            td { border: 1px solid #9ca3af; padding: 6px; vertical-align: top; }
+          </style>
+        </head>
+        <body>
+          ${reportHtml}
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\ufeff', docContent], { type: 'application/msword;charset=utf-8' });
+      const filename = `綠野仙蹤計劃_每週照顧總結報告_${appState.weekStartDate}.doc`;
+      triggerDownload(blob, filename);
+      showToast('📄 已匯出 Word (.doc) 總結報告');
+    }
+
+    function exportCSVReport() {
+      const data = generateWeeklySummaryData();
+      const headers = [
+        '星期', '日期', '原定負責同事', '實際當值同事', '調動備註',
+        '完成項目數', '應辦項目數', '完成率(%)',
+        '鬆獅蜥溫度(°C)', '鬆獅蜥濕度(%)',
+        '豹紋守宮溫度(°C)', '豹紋守宮濕度(%)',
+        '肥尾守宮溫度(°C)', '肥尾守宮濕度(%)',
+        '鬆獅蜥已餵食', '守宮已餵食', '守宮已加營養粉',
+        '健康與植物觀察紀錄'
+      ];
+
+      const rows = data.dailyStats.map(d => [
+        d.dayLabel,
+        d.dateStr,
+        d.defaultStaff,
+        d.actualStaff,
+        d.customStaffNote || '',
+        d.completedCount,
+        d.requiredTotal,
+        `${d.pct}%`,
+        d.env.beardedTemp || '',
+        d.env.beardedHum || '',
+        d.env.leopardTemp || '',
+        d.env.leopardHum || '',
+        d.env.fattailTemp || '',
+        d.env.fattailHum || '',
+        d.beardedFed ? '是' : '否',
+        d.geckoFed ? '是' : '否',
+        d.calciumAdded ? '是' : '否',
+        d.notes || ''
+      ]);
+
+      const csvLines = [
+        headers.join(','),
+        ...rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      ];
+
+      const blob = new Blob(['\ufeff' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const filename = `綠野仙蹤計劃_每週數據紀錄_${appState.weekStartDate}.csv`;
+      triggerDownload(blob, filename);
+      showToast('📊 已匯出 Excel (.csv) 數據表');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const filename = `綠野仙蹤計劃_備份資料_${appState.weekStartDate}.json`;
+      triggerDownload(blob, filename);
+      showToast('💾 已匯出 JSON 備份檔案，可傳送給其他同事匯入接力');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported.days || !imported.weekStartDate) {
+            throw new Error('檔案格式不符');
+          }
+          appState = imported;
+          document.getElementById('week-start-date').value = appState.weekStartDate;
+          updateWeekEndDisplay();
+          saveState();
+          renderDailyForm();
+          showToast('✅ 成功匯入紀錄資料！');
+        } catch (err) {
+          showToast('❌ 匯入失敗：請確認選擇正確的備份 JSON 檔案', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // ==========================================
+    // 8. 清空本週資料對話框控制
+    // ==========================================
+    function confirmClearWeek() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function executeClearWeek() {
+      const keepDate = appState.weekStartDate;
+      appState = createInitialState();
+      appState.weekStartDate = keepDate;
+      saveState();
+      renderDailyForm();
+      closeConfirmModal();
+      showToast('🗑️ 已清空本週所有填寫紀錄');
+    }
+
+    // ==========================================
+    // 9. 啟動應用程式
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      appState = loadState();
+      const startInput = document.getElementById('week-start-date');
+      if (startInput) {
+        startInput.value = appState.weekStartDate;
+        startInput.addEventListener('change', updateWeekEndDisplay);
+      }
+      updateWeekEndDisplay();
+      updateWeekProgressUI();
+      renderDailyForm();
+    });
+  </script>
+</body>
+</html>
